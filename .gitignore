@@ -1,0 +1,12 @@
+# Python debris
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mac OS debris
+.DS_Store
+
+# Application specific
+station.log
+mux_config.json
+temp_opt_fonts/
