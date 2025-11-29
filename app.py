@@ -1,22 +1,26 @@
 from textual.app import App
 from screens import MainMenu, ConfigScreen
 
-class AnimeMuxApp(App):
+class MuxStationApp(App):
     CSS = """
     Screen { 
         align: center middle; 
     }
     
-    #title { 
-        content-align: center middle; 
-        text-style: bold; 
-        color: magenta; 
-        margin: 1; 
+    /* The ASCII Art Banner Styling */
+    #ascii_art {
+        color: magenta;
+        text-style: bold;
+        content-align: center middle;
+        height: auto;
+        margin-bottom: 1;
+        /* Ensure it doesn't wrap unexpectedly */
+        width: 100%;
     }
     
-    /* Main Menu Layout */
+    /* Main Menu Layout - INCREASED WIDTH TO 80 */
     #menu_container { 
-        width: 60; 
+        width: 80; 
         height: auto; 
         padding: 1;
     }
@@ -39,7 +43,7 @@ class AnimeMuxApp(App):
     
     /* Config Screen */
     ConfigScreen Container { 
-        width: 70; 
+        width: 80; 
         height: auto; 
         border: heavy blue; 
         padding: 1 2; 
@@ -65,23 +69,11 @@ class AnimeMuxApp(App):
     
     #status_label { text-style: bold; color: yellow; margin-bottom: 1; }
     
-    /* Progress Bar Scaling */
-    ProgressBar {
-        width: 100%;  /* Ensures it fills container width */
-        margin-bottom: 1;
-    }
+    ProgressBar { width: 100%; margin-bottom: 1; }
     
     /* Action Buttons in Progress Screen */
-    .action_buttons {
-        align: center middle;
-        height: auto;
-        margin-top: 1;
-    }
-    
-    .action_buttons Button {
-        width: 20;
-        margin: 0 1;
-    }
+    .action_buttons { align: center middle; height: auto; margin-top: 1; }
+    .action_buttons Button { width: 20; margin: 0 1; }
     """
 
     def on_mount(self) -> None:
@@ -90,5 +82,5 @@ class AnimeMuxApp(App):
         self.push_screen("main")
 
 if __name__ == "__main__":
-    app = AnimeMuxApp()
+    app = MuxStationApp()
     app.run()

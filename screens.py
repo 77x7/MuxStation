@@ -8,13 +8,20 @@ import logic
 import config
 import utils
 
+# The Retro Banner
+ASCII_ART = r"""
+  __  __            ____  _        _   _
+ |  \/  |_   ___  _/ ___|| |_ __ _| |_(_)___ _ _
+ | |\/| | | | \ \/ /\___ \| __/ _` | __| / _ \ ' \
+ |_|  |_|\__,_/_/\_\|____/ \__\__,_|\__|_\___/_||_|
+"""
+
 class ProgressScreen(Screen):
     """Screen that runs the background jobs and shows logs."""
     def __init__(self, mode="extract"):
         super().__init__()
         self.mode = mode
         self.conf = config.load_config()
-        self.is_stopping = False  # Flag to control stopping
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
@@ -22,13 +29,7 @@ class ProgressScreen(Screen):
             Label("Initializing...", id="status_label"),
             ProgressBar(total=100, show_eta=True, id="pbar"),
             RichLog(highlight=True, markup=True, id="log"),
-            
-            # Action Buttons
-            Horizontal(
-                Button("Stop", id="stop", variant="error"),
-                Button("Back", id="back", disabled=True),
-                classes="action_buttons"
-            ),
+            Button("Back", id="back", disabled=True),
             id="progress_container"
         )
 
@@ -36,8 +37,6 @@ class ProgressScreen(Screen):
         self.run_job()
 
     def _enable_back_button(self):
-        # Disable Stop, Enable Back
-        self.query_one("#stop").disabled = True
         btn = self.query_one("#back")
         btn.disabled = False
         btn.focus()
@@ -51,8 +50,7 @@ class ProgressScreen(Screen):
         lbl = self.query_one("#status_label")
 
         try:
-            # We pass a lambda function so logic.py can check self.is_stopping dynamically
-            for msg_type, payload in worker_func(self.conf, lambda: self.is_stopping):
+            for msg_type, payload in worker_func(self.conf):
                 if msg_type == "error":
                     self.app.call_from_thread(log.write, f"[bold red]Error:[/] {payload}")
                     break
@@ -67,20 +65,16 @@ class ProgressScreen(Screen):
         except Exception as e:
              self.app.call_from_thread(log.write, f"[bold red]Critical Error:[/] {e}")
 
-        final_msg = "Process Stopped." if self.is_stopping else "Job Complete!"
-        self.app.call_from_thread(lbl.update, final_msg)
+        self.app.call_from_thread(lbl.update, "Job Complete!")
         self.app.call_from_thread(self._enable_back_button)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "back":
             self.app.pop_screen()
-        elif event.button.id == "stop":
-            self.is_stopping = True
-            self.query_one("#stop").disabled = True
-            self.query_one(RichLog).write("[bold yellow]Stopping... please wait for current file to finish.[/]")
 
 class ConfigScreen(Screen):
     """Screen for editing settings."""
+    
     def compose(self) -> ComposeResult:
         yield Header()
         self.conf = config.load_config()
@@ -124,10 +118,13 @@ class ConfigScreen(Screen):
 
 class MainMenu(Screen):
     """The Home Screen."""
+
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
         yield Container(
-            Static("ANIME MUXING STATION v0.4", id="title"),
+            # Replaced the simple Static text with the ASCII Art Widget
+            Static(ASCII_ART, id="ascii_art"),
+            
             Container(
                 Label("[u b]Current Settings[/]", classes="section_title"),
                 Static("", id="lbl_input", classes="info_text"),
@@ -138,6 +135,7 @@ class MainMenu(Screen):
                 Static("", id="lbl_preview", classes="preview_text"),
                 id="info_panel"
             ),
+
             Container(
                 Button("Configuration", id="btn_config", variant="primary"),
                 Button("Extract Assets", id="btn_extract", variant="warning"),
@@ -166,6 +164,7 @@ class MainMenu(Screen):
 
     def refresh_config_display(self):
         conf = config.load_config()
+        
         container_width = self.query_one("#info_panel").size.width
         max_len = max(20, container_width - 15)
 
@@ -184,6 +183,7 @@ class MainMenu(Screen):
 
         scheme = conf.get("NAMING_SCHEME", "{original}")
         if not scheme: scheme = "{original}"
+        
         filename = "ShowName.S01E01.mkv"
         ep_num = 1
         
@@ -198,6 +198,7 @@ class MainMenu(Screen):
 
         result = scheme.replace("{ep}", f"{ep_num:02d}").replace("{original}", filename)
         if not result.endswith(".mkv"): result += ".mkv"
+        
         self.query_one("#lbl_preview").update(f"[black on green] {result} [/]")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
